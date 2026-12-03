@@ -170,6 +170,7 @@ button{font:inherit;cursor:pointer;border:1px solid transparent}
   </header>
 
   <form id="form" novalidate>
+    <input type="text" id="site" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
 
     <!-- PASSO 1 -->
     <section class="step on" data-step="1">
@@ -309,7 +310,7 @@ button{font:inherit;cursor:pointer;border:1px solid transparent}
       <div class="resumo" data-resumo="3"></div>
       <div class="setup" id="setup">
         <h3>Falta configurar o envio</h3>
-        <p>Abra o <code>mesa/index.html</code>, vá até o bloco <code>CONFIG</code> no início do script e cole a URL do Apps Script (termina em <code>/exec</code>).</p>
+        <p>Abra o <code>mesa/index.html</code>, vá até o bloco <code>CONFIG</code> no início do script e preencha o endereço e a chave do Supabase.</p>
       </div>
     </section>
 
@@ -326,11 +327,13 @@ button{font:inherit;cursor:pointer;border:1px solid transparent}
 
 <script>
 /* ===========================================================
-   CONFIG — cole a URL do Apps Script (Web App) antes de publicar.
-   Enquanto estiver vazio, o envio não acontece.
+   CONFIG — respostas gravadas no Supabase (projeto ressignificar-membros).
+   A chave abaixo é a publicável: só permite chamar a função
+   registrar_mesa_aplicacao. Ninguém consegue ler as respostas por aqui.
    =========================================================== */
 const CONFIG = {
-  appsScriptUrl: ""   // termina com /exec
+  supabaseUrl: "https://gobjhepmnijoceirwgow.supabase.co",
+  supabaseKey: "sb_publishable_4mkqtebfoG0H_gjuhhb3rg_fxCQmF9s"
 };
 
 /* ---------- link personalizado: ?nome=Joao%20Silva&wa=75999999999&origem=sdr ---------- */
@@ -459,7 +462,7 @@ document.querySelectorAll("[data-go]").forEach(b=>{
 form.addEventListener("submit",e=>{
   e.preventDefault();
   if (!validarPasso(TOTAL)) return;
-  if (!CONFIG.appsScriptUrl){ document.getElementById("setup").classList.add("on"); return; }
+  if (!CONFIG.supabaseUrl || !CONFIG.supabaseKey){ document.getElementById("setup").classList.add("on"); return; }
 
   const btn = document.getElementById("send");
   const resumoFinal = document.querySelector('[data-resumo="'+TOTAL+'"]');
@@ -478,10 +481,15 @@ form.addEventListener("submit",e=>{
     jaFez:       valorDe("jaFez"),
     agenda:      valorDe("agenda"),
     lgpd:        document.getElementById("lgpd").checked,
-    origem:      qs.get("origem") || ""
+    origem:      qs.get("origem") || "",
+    site:        document.getElementById("site").value
   };
 
-  fetch(CONFIG.appsScriptUrl, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(resposta) })
+  fetch(CONFIG.supabaseUrl + "/rest/v1/rpc/registrar_mesa_aplicacao", {
+    method:"POST",
+    headers:{ "Content-Type":"application/json", "apikey": CONFIG.supabaseKey },
+    body: JSON.stringify({ p: resposta })
+  })
     .then(r => r.json())
     .then(r => {
       if (!r || !r.ok) throw new Error("falha");
