@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Mesa Potência — Painel de qualificação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --black:#000000;
+  --surface:#0C0A08;
+  --surface-2:#141010;
+  --line:#2A211A;
+  --line-lit:#4A3524;
+  --copper:#D88A48;
+  --copper-hi:#F0A862;
+  --copper-lo:#905424;
+  --white:#FFFFFF;
+  --soft:#B9ADA2;
+  --dim:#6F655C;
+  --err:#FF6B4A;
+  --err-bg:#1C0D09;
+  --pad:clamp(20px,5.5vw,34px);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(env(safe-area-inset-top,0px) + 70px)}
+body{
+  margin:0;background:var(--black);color:var(--white);
+  font-family:Inter,-apple-system,"Segoe UI",sans-serif;
+  font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  position:relative;overflow-x:hidden;
+}
+body::after{
+  content:"";position:fixed;top:-240px;left:50%;transform:translateX(-50%);
+  width:min(760px,150vw);height:520px;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at center,rgba(216,138,72,.20),rgba(216,138,72,.05) 45%,transparent 70%);
+}
+body::before{
+  content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);
+  background:var(--black);z-index:12;
+}
+.wrap{position:relative;z-index:1;max-width:620px;margin:0 auto;padding:0 var(--pad) 72px}
+
+.energy{position:sticky;top:env(safe-area-inset-top,0px);z-index:11;background:var(--black)}
+.energy-track{height:2px;background:#1C1511}
+.energy-fill{height:2px;width:0;background:linear-gradient(90deg,var(--copper-lo),var(--copper-hi));box-shadow:0 0 12px rgba(216,138,72,.6);transition:width .5s cubic-bezier(.4,0,.2,1)}
+
+header.hero{padding:44px 0 30px}
+.mark{display:flex;align-items:center;gap:11px;margin-bottom:34px}
+.mark svg{width:21px;height:29px;flex:none;filter:drop-shadow(0 0 9px rgba(216,138,72,.55))}
+.mark b{font-weight:700;font-size:16px;letter-spacing:.04em;display:block;line-height:1.1}
+.mark small{font-size:10px;color:var(--dim);letter-spacing:.2em;display:block;margin-top:3px}
+h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(34px,9vw,52px);line-height:1.05;letter-spacing:-.01em;margin:0 0 18px}
+h1 i{font-style:italic;color:var(--copper)}
+.lede{color:var(--soft);margin:0;max-width:44ch;font-size:16.5px}
+.meta{margin-top:26px;display:flex;align-items:center;gap:9px;font-size:13px;color:var(--copper)}
+.meta::before{content:"";width:2px;height:15px;background:var(--copper);flex:none}
+
+.step{display:none}
+.step.on{display:block;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.step.on{animation:none}.energy-fill{transition:none}}
+
+.step-head{padding:30px 0 2px;margin-top:8px;border-top:1px solid var(--line)}
+.step-mark{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--copper);letter-spacing:.08em;margin-bottom:12px}
+.step-mark::before{content:"";width:2px;height:13px;background:var(--copper);flex:none}
+.step-title{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(25px,6.5vw,32px);margin:0;line-height:1.12}
+
+.q{padding:28px 0;border-bottom:1px solid var(--line);scroll-margin-top:80px}
+.q:last-of-type{border-bottom:0}
+.q.tight{padding:16px 0;border-bottom:0}
+.q.tight + .q.tight{padding-top:0}
+.q>label,.q-label{display:block;font-weight:500;font-size:16.5px;margin-bottom:5px;line-height:1.4}
+.hint{display:block;color:var(--dim);font-size:13.5px;margin-bottom:15px;line-height:1.45}
+.q.tight .hint{margin-bottom:9px}
+.req{color:var(--copper)}
+
+input[type=text],input[type=email],input[type=tel],textarea{
+  width:100%;background:var(--surface);color:var(--white);
+  border:1px solid var(--line);border-radius:11px;
+  padding:14px 15px;font:inherit;font-size:16px;
+  transition:border-color .18s,background .18s,box-shadow .18s;
+}
+textarea{min-height:110px;resize:vertical;line-height:1.55}
+input::placeholder,textarea::placeholder{color:#564D45}
+input:hover,textarea:hover{border-color:var(--line-lit)}
+input:focus,textarea:focus{outline:none;border-color:var(--copper);background:var(--surface-2);box-shadow:0 0 0 3px rgba(216,138,72,.13)}
+button:focus-visible{outline:2px solid var(--copper);outline-offset:3px}
+
+/* ---- estado de erro ---- */
+.err-msg{display:none;align-items:flex-start;gap:7px;color:var(--err);font-size:13.5px;line-height:1.4;margin-top:9px}
+.err-msg::before{content:"!";flex:none;width:16px;height:16px;border-radius:50%;background:var(--err);color:var(--black);font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.q.invalid .err-msg{display:flex}
+.q.invalid input[type=text],.q.invalid input[type=email],.q.invalid input[type=tel],.q.invalid textarea{
+  border-color:var(--err);background:var(--err-bg);box-shadow:0 0 0 3px rgba(255,107,74,.12)
+}
+.q.invalid .opts .opt,.q.invalid .scale em,.q.invalid .nps b{border-color:#5E2A1E}
+.q.invalid > label,.q.invalid .q-label{color:var(--err)}
+
+.opts{display:grid;gap:9px}
+.opt{display:flex;align-items:center;gap:14px;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 15px;transition:border-color .18s,background .18s}
+.opt:hover{border-color:var(--line-lit)}
+.opt input{position:absolute;opacity:0;width:0;height:0}
+.box{width:30px;height:30px;flex:none;border-radius:8px;background:var(--surface-2);border:1px solid var(--line-lit);display:flex;align-items:center;justify-content:center;transition:background .18s,border-color .18s,box-shadow .18s}
+.box::after{content:"";width:13px;height:8px;border-left:2.2px solid var(--black);border-bottom:2.2px solid var(--black);transform:rotate(-45deg) scale(.5);opacity:0;transition:opacity .16s,transform .16s;margin-top:-3px}
+.opt input:checked ~ .box{background:linear-gradient(145deg,var(--copper-hi),var(--copper-lo));border-color:var(--copper);box-shadow:0 0 16px rgba(216,138,72,.4)}
+.opt input:checked ~ .box::after{opacity:1;transform:rotate(-45deg) scale(1)}
+.opt:has(input:checked){border-color:var(--copper);background:#17100A}
+.opt input:focus-visible ~ .box{outline:2px solid var(--copper);outline-offset:3px}
+.opt span:not(.box){font-size:15.5px;line-height:1.4}
+.outro-campo{display:none;margin-top:10px}
+.outro-campo.on{display:block}
+
+
+
+.nav{display:flex;gap:12px;align-items:center;padding-top:32px}
+button{font:inherit;cursor:pointer;border:1px solid transparent}
+.btn-next{flex:1;border-radius:999px;padding:17px 24px;font-weight:600;font-size:16px;color:#1A0E04;background:linear-gradient(160deg,var(--copper-hi),var(--copper) 45%,var(--copper-lo));box-shadow:0 0 34px rgba(216,138,72,.34),inset 0 1px 0 rgba(255,255,255,.3);transition:box-shadow .2s,transform .12s}
+.btn-next:hover{box-shadow:0 0 46px rgba(216,138,72,.5),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn-next:active{transform:translateY(1px)}
+.btn-next[disabled]{opacity:.6;cursor:progress}
+.btn-back{background:transparent;color:var(--dim);border-color:var(--line);border-radius:999px;padding:17px 22px;font-weight:500;transition:color .18s,border-color .18s}
+.btn-back:hover{color:var(--white);border-color:var(--line-lit)}
+
+.resumo{display:none;margin-top:18px;border-left:2px solid var(--err);background:var(--err-bg);padding:13px 15px;font-size:14px;border-radius:0 10px 10px 0;color:#FFCDBF}
+.resumo.on{display:block}
+
+.done{display:none;padding:76px 0;text-align:center}
+.done.on{display:block;animation:rise .45s ease both}
+.done svg{width:46px;height:63px;margin-bottom:28px;filter:drop-shadow(0 0 22px rgba(216,138,72,.65))}
+.done h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(30px,8vw,42px);margin:0 0 16px;line-height:1.1}
+.done p{color:var(--soft);max-width:38ch;margin:0 auto}
+
+.setup{display:none;margin-top:22px;border:1px solid var(--err);border-radius:12px;padding:18px;font-size:14px;line-height:1.6;background:var(--err-bg)}
+.setup.on{display:block}
+.setup h3{margin:0 0 9px;font-size:15px;font-weight:600;color:var(--err)}
+.setup p{margin:0;color:var(--soft)}
+.setup code{background:#000;padding:2px 6px;border-radius:4px;font-size:12.5px;color:var(--copper);word-break:break-all}
+.lgpd{display:flex;gap:13px;align-items:flex-start;cursor:pointer;color:var(--soft);font-size:14px;line-height:1.5}
+.lgpd input{position:absolute;opacity:0;width:0;height:0}
+.lgpd .box{margin-top:1px}
+.lgpd input:checked ~ .box{background:linear-gradient(145deg,var(--copper-hi),var(--copper-lo));border-color:var(--copper);box-shadow:0 0 16px rgba(216,138,72,.4)}
+.lgpd input:checked ~ .box::after{opacity:1;transform:rotate(-45deg) scale(1)}
+.lgpd input:focus-visible ~ .box{outline:2px solid var(--copper);outline-offset:3px}
+.q.invalid .lgpd .box{border-color:var(--err)}
+.foot{color:var(--dim);font-size:12.5px;margin-top:36px;line-height:1.5}
+.wrap{max-width:1100px}
+.hidden{display:none !important}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:26px 0 8px;flex-wrap:wrap}
+.top .mark{margin:0}
+.linkbtn{background:transparent;border:1px solid var(--line);color:var(--soft);border-radius:999px;padding:9px 16px;font-size:13.5px}
+.linkbtn:hover{border-color:var(--line-lit);color:var(--white)}
+h1.ph{font-size:clamp(30px,6vw,44px);margin:18px 0 6px}
+.sub{color:var(--soft);margin:0 0 20px;font-size:14.5px}
+
+/* login */
+.login{max-width:420px;margin:12vh auto 0}
+.login .q{border:0;padding:12px 0}
+.login .btn-next{width:100%;margin-top:14px}
+.login .resumo{margin-top:14px}
+
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:8px 0 18px}
+@media(min-width:760px){.kpis{grid-template-columns:repeat(6,1fr)}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px}
+.kpi b{display:block;font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:34px;line-height:1;color:var(--white)}
+.kpi span{font-size:12.5px;color:var(--soft)}
+.kpi.hot{border-color:var(--copper-lo);background:#140d07}
+.kpi.hot b{color:var(--copper-hi)}
+.bar{height:6px;border-radius:6px;background:#1C1511;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--copper-lo),var(--copper-hi))}
+
+/* filtros */
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.chip{background:var(--surface);border:1px solid var(--line);color:var(--soft);border-radius:999px;padding:8px 14px;font-size:13.5px}
+.chip.on{border-color:var(--copper);color:var(--white);background:#17100A}
+.chip em{font-style:normal;color:var(--copper);margin-left:6px;font-weight:600}
+.search{flex:1;min-width:200px}
+.search input{padding:10px 14px;font-size:14.5px}
+
+/* cards */
+.list{display:grid;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line-lit);border-radius:14px;padding:16px 16px 14px}
+.card.t-ligar{border-left-color:#4CAF50}
+.card.t-exc{border-left-color:var(--copper)}
+.card.t-bpe{border-left-color:#555}
+.card.ok{background:#0d140c}
+.ch{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.ch h3{margin:0;font-size:17px;font-weight:600}
+.ch .emp{color:var(--soft);font-size:14px}
+.tag{border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid}
+.tag.t-ligar{color:#8BD48E;border-color:#2F5E31;background:#0F1C10}
+.tag.t-exc{color:var(--copper-hi);border-color:var(--copper-lo);background:#1A1108}
+.tag.t-bpe{color:#9a9a9a;border-color:#3a3a3a;background:#111}
+.contact{display:flex;gap:8px;margin:12px 0 4px;flex-wrap:wrap}
+.contact a{text-decoration:none;font-size:13.5px;font-weight:600;border-radius:999px;padding:8px 14px}
+.wa{background:linear-gradient(160deg,var(--copper-hi),var(--copper) 45%,var(--copper-lo));color:#1A0E04}
+.tel{border:1px solid var(--line-lit);color:var(--white)}
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px;margin:12px 0;font-size:13.5px}
+@media(min-width:760px){.facts{grid-template-columns:repeat(4,1fr)}}
+.facts div span{display:block;color:var(--dim);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase}
+.facts .good{color:#8BD48E}.facts .warn{color:var(--copper-hi)}.facts .bad{color:#FF8A75}
+.why{font-size:13.5px;color:var(--soft);border-left:2px solid var(--copper);padding:2px 0 2px 10px;margin:8px 0}
+.dor{font-size:14px;margin:8px 0;color:var(--white)}
+.dor span{color:var(--dim);font-size:12px;display:block}
+.acts{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+@media(min-width:760px){.acts{grid-template-columns:repeat(3,1fr)}}
+.seg span{display:block;color:var(--dim);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:5px}
+.seg .opts2{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{background:var(--surface-2);border:1px solid var(--line);color:var(--soft);border-radius:9px;padding:7px 10px;font-size:13px}
+.seg button.on{border-color:var(--copper);background:#2a1a0c;color:var(--white)}
+.free{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+@media(min-width:760px){.free{grid-template-columns:1fr 2fr}}
+.free input,.free textarea{padding:10px 12px;font-size:14px}
+.free textarea{min-height:44px}
+.saved{font-size:12px;color:var(--dim);margin-top:6px;min-height:16px}
+.empty{color:var(--soft);text-align:center;padding:50px 0;border:1px dashed var(--line);border-radius:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="mark">
+      <svg viewBox="0 0 22 30" aria-hidden="true"><path d="M13 0 0 17h7l-2 13L22 12h-8l3-12z" fill="#D88A48"/></svg>
+      <div><b>MESA POTÊNCIA</b><small>PAINEL DE QUALIFICAÇÃO</small></div>
+    </div>
+    <div id="userbar" class="hidden"><button class="linkbtn" id="exportar">Baixar planilha</button> <button class="linkbtn" id="sair">Sair</button></div>
+  </div>
+
+  <!-- LOGIN -->
+  <section class="login" id="login">
+    <h1 class="ph">Entrar no <i>painel</i></h1>
+    <p class="sub">Use o mesmo e-mail e senha do sistema da Ressignificar.</p>
+    <form id="flogin" novalidate>
+      <div class="q"><label for="email">E-mail</label><input type="email" id="email" autocomplete="username" inputmode="email"></div>
+      <div class="q"><label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" style="width:100%;background:var(--surface);color:var(--white);border:1px solid var(--line);border-radius:11px;padding:14px 15px;font:inherit"></div>
+      <button type="submit" class="btn-next" id="entrar">Entrar</button>
+      <div class="resumo" id="loginerr"></div>
+    </form>
+  </section>
+
+  <!-- PAINEL -->
+  <section id="painel" class="hidden">
+    <h1 class="ph">Quem vai para a <i>mesa</i></h1>
+    <p class="sub" id="subt">Mesa Potência SAJ · sexta, 04/12 · 8h30 às 12h30 · máximo de 12 cadeiras</p>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="filters" id="filters"></div>
+    <div class="list" id="list"></div>
+  </section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SB_URL = "https://gobjhepmnijoceirwgow.supabase.co";
+const SB_KEY = "sb_publishable_4mkqtebfoG0H_gjuhhb3rg_fxCQmF9s";
+const CADEIRAS = 12;
+const sb = supabase.createClient(SB_URL, SB_KEY);
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let dados = [], filtro = "ligar", busca = "";
+
+/* ---------- regras de leitura (as mesmas da triagem do servidor) ---------- */
+const RANK = {
+  lucro: {"Até R$ 10 mil":0,"De R$ 10 a 20 mil":1,"De R$ 20 a 50 mil":2,"Acima de R$ 50 mil":3},
+  fat:   {"Até R$ 50 mil":0,"De R$ 50 a 100 mil":1,"De R$ 100 a 300 mil":2,"Acima de R$ 300 mil":3},
+  eq:    {"1 a 4":0,"5 a 10":1,"11 a 30":2,"Mais de 30":3},
+  men:   {"Não":0,"Talvez":1,"Investiria":2,"Já invisto":3}
+};
+const tipo = t => t === "Ligar para confirmar" ? "ligar" : t === "Exceção (Kleison decide)" ? "exc" : "bpe";
+const nota = r => (RANK.lucro[r.lucro]||0)*4 + (RANK.fat[r.faturamento]||0)*3 + (RANK.men[r.mentoria]||0)*2 + (RANK.eq[r.equipe]||0) + (r.ja_fez==="Sim"?1:0);
+const cls = (k,v) => { const n = RANK[k][v]; return n>=2 ? "good" : n===1 ? "warn" : "bad"; };
+
+function motivo(r){
+  if (r.agenda === "Não") return "Não consegue ficar a manhã toda do dia 04/12. Fica para a próxima mesa ou para o BPE 2027.";
+  if (r.mentoria === "Não") return "Disse que não investiria em mentoria em 2027. Não é público do Potência Club agora.";
+  if (r.lucro === "Até R$ 10 mil") return "Sobram até R$ 10 mil por mês: a parcela de R$ 5 mil do Club não cabe. Convidar para o BPE 2027.";
+  if (r.faturamento === "Até R$ 50 mil") return "Fatura até R$ 50 mil por mês: abaixo do perfil da mesa. Convidar para o BPE 2027.";
+  if (r.lucro === "De R$ 10 a 20 mil") return "Sobram de R$ 10 a 20 mil por mês: a parcela pesa. Só entra se o Kleison aprovar como exceção.";
+  if (r.faturamento === "De R$ 50 a 100 mil") return "Fatura de R$ 50 a 100 mil, mas diz que sobram R$ 20 mil ou mais. Confirmar na ligação; o Kleison decide.";
+  const extra = r.ja_fez === "Sim" ? " Já investiu em mentoria antes, o que é um ótimo sinal." : "";
+  return "Fatura " + r.faturamento.replace(/^\w/,c=>c.toLowerCase()) + " e sobram " + r.lucro.replace(/^\w/,c=>c.toLowerCase()) + " por mês: a parcela do Club cabe no lucro." + extra + " Confirmar na ligação quem decide e se vem com sócio ou cônjuge.";
+}
+
+function wa(n){ return "https://wa.me/" + String(n).replace(/\D/g,""); }
+function fmt(n){ const d=String(n).replace(/\D/g,"").replace(/^55/,""); return d.length===11 ? "("+d.slice(0,2)+") "+d.slice(2,7)+"-"+d.slice(7) : n; }
+
+/* ---------- login ---------- */
+$("flogin").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("loginerr"); err.classList.remove("on");
+  $("entrar").disabled = true; $("entrar").textContent = "Entrando…";
+  const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("senha").value });
+  $("entrar").disabled = false; $("entrar").textContent = "Entrar";
+  if (error){ err.textContent = "E-mail ou senha incorretos."; err.classList.add("on"); return; }
+  iniciar();
+});
+$("sair").onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+async function iniciar(){
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return;
+  const { data: pode } = await sb.rpc("mesa_pode_ver");
+  if (!pode){
+    $("loginerr").textContent = "Seu usuário não tem acesso a este painel. Peça para liberar.";
+    $("loginerr").classList.add("on"); await sb.auth.signOut(); return;
+  }
+  $("login").classList.add("hidden"); $("painel").classList.remove("hidden"); $("userbar").classList.remove("hidden");
+  await carregar();
+  setInterval(carregar, 60000);
+}
+
+async function carregar(){
+  const { data, error } = await sb.rpc("mesa_lista");
+  if (error){ $("list").innerHTML = '<div class="empty">Não foi possível carregar as respostas. Atualize a página.</div>'; return; }
+  dados = data || [];
+  desenhar();
+}
+
+/* ---------- desenho ---------- */
+function desenhar(){
+  const n = t => dados.filter(r => tipo(r.triagem) === t).length;
+  const conf = dados.filter(r => r.confirmou === "Sim");
+  const cad = conf.reduce((s,r) => s + 1 + (r.acompanhante ? 1 : 0), 0);
+  const ligados = dados.filter(r => r.ligou).length;
+  $("kpis").innerHTML = `
+    <div class="kpi"><b>${dados.length}</b><span>respostas</span></div>
+    <div class="kpi hot"><b>${n("ligar")}</b><span>ligar para confirmar</span></div>
+    <div class="kpi"><b>${n("exc")}</b><span>exceção (Kleison)</span></div>
+    <div class="kpi"><b>${n("bpe")}</b><span>BPE 2027</span></div>
+    <div class="kpi"><b>${ligados}</b><span>já contatados</span></div>
+    <div class="kpi hot"><b>${cad}/${CADEIRAS}</b><span>cadeiras confirmadas</span><div class="bar"><i style="width:${Math.min(100,cad/CADEIRAS*100)}%"></i></div></div>`;
+
+  const grupos = [["ligar","Ligar para confirmar"],["exc","Exceção"],["confirmados","Confirmados"],["pendentes","Ainda sem ligação"],["bpe","BPE 2027"],["todos","Todos"]];
+  const cont = {ligar:n("ligar"),exc:n("exc"),bpe:n("bpe"),todos:dados.length,confirmados:conf.length,pendentes:dados.filter(r=>!r.ligou && tipo(r.triagem)!=="bpe").length};
+  $("filters").innerHTML = grupos.map(([k,l]) => `<button class="chip ${filtro===k?"on":""}" data-f="${k}">${l}<em>${cont[k]}</em></button>`).join("") +
+    `<div class="search"><input type="text" id="busca" placeholder="Buscar nome ou empresa" value="${esc(busca)}"></div>`;
+  $("filters").querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filtro = b.dataset.f; desenhar(); });
+  $("busca").oninput = e => { busca = e.target.value; desenharLista(); };
+  desenharLista();
+}
+
+function desenharLista(){
+  const b = busca.trim().toLowerCase();
+  let rows = dados.filter(r => {
+    if (filtro === "confirmados") return r.confirmou === "Sim";
+    if (filtro === "pendentes") return !r.ligou && tipo(r.triagem) !== "bpe";
+    if (filtro === "todos") return true;
+    return tipo(r.triagem) === filtro;
+  }).filter(r => !b || (r.nome+" "+r.empresa).toLowerCase().includes(b));
+  rows.sort((a,c) => nota(c) - nota(a));
+  if (!rows.length){ $("list").innerHTML = '<div class="empty">Nenhuma resposta aqui ainda.</div>'; return; }
+  $("list").innerHTML = rows.map(card).join("");
+  rows.forEach(ligarEventos);
+}
+
+function seg(r, campo, opcoes){
+  return `<div class="seg"><span>${{ligou:"Ligação",decisao:"Decisão",confirmou:"Confirmou presença"}[campo]}</span><div class="opts2">` +
+    opcoes.map(o => `<button data-id="${r.id}" data-c="${campo}" data-v="${esc(o)}" class="${r[campo]===o?"on":""}">${esc(o)}</button>`).join("") + `</div></div>`;
+}
+
+function card(r){
+  const t = tipo(r.triagem);
+  const quando = new Date(r.criado_em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  return `<article class="card t-${t} ${r.confirmou==="Sim"?"ok":""}" id="c-${r.id}">
+    <div class="ch"><div><h3>${esc(r.nome)}</h3><div class="emp">${esc(r.empresa)} · ${esc(r.negocio)}</div></div>
+      <span class="tag t-${t}">${esc(r.triagem)}</span></div>
+    <div class="contact"><a class="wa" href="${wa(r.whatsapp)}" target="_blank" rel="noopener">WhatsApp ${fmt(r.whatsapp)}</a><a class="tel" href="tel:+${String(r.whatsapp).replace(/\D/g,"")}">Ligar</a></div>
+    <div class="facts">
+      <div><span>Faturamento/mês</span><b class="${cls("fat",r.faturamento)}">${esc(r.faturamento)}</b></div>
+      <div><span>Sobra por mês</span><b class="${cls("lucro",r.lucro)}">${esc(r.lucro)}</b></div>
+      <div><span>Equipe</span><b>${esc(r.equipe)}</b></div>
+      <div><span>Mentoria em 2027</span><b class="${cls("men",r.mentoria)}">${esc(r.mentoria)}</b></div>
+      <div><span>Já fez mentoria</span><b>${esc(r.ja_fez)}</b></div>
+      <div><span>Manhã de 04/12</span><b class="${r.agenda==="Sim"?"good":"bad"}">${r.agenda==="Sim"?"Reserva":"Não pode"}</b></div>
+      <div><span>Respondeu em</span><b>${quando}</b></div>
+      <div><span>Origem</span><b>${esc(r.origem||"—")}</b></div>
+    </div>
+    <p class="why">${esc(motivo(r))}</p>
+    <p class="dor"><span>MAIOR DESAFIO, NAS PALAVRAS DELE(A)</span>“${esc(r.desafio)}”</p>
+    <div class="acts">
+      ${seg(r,"ligou",["Sim","Não atendeu"])}
+      ${seg(r,"decisao",["Aprovar","Exceção","Lista de espera","Recusar"])}
+      ${seg(r,"confirmou",["Sim","Aguardando","Não"])}
+    </div>
+    <div class="free">
+      <input type="text" data-id="${r.id}" data-c="acompanhante" placeholder="Acompanhante (sócio ou cônjuge): nome completo" value="${esc(r.acompanhante)}">
+      <textarea data-id="${r.id}" data-c="obs" placeholder="Observações da ligação (lucro real, quem decide, objeções...)">${esc(r.obs)}</textarea>
+    </div>
+    <div class="saved" id="s-${r.id}"></div>
+  </article>`;
+}
+
+async function salvar(id, campo, valor){
+  const s = $("s-"+id); s.textContent = "Salvando…";
+  const { data, error } = await sb.rpc("mesa_atualizar", { p_id: id, p: { [campo]: valor } });
+  if (error || !data || !data.ok){ s.textContent = "Não salvou. Tente de novo."; return false; }
+  const r = dados.find(x => x.id === id); r[campo] = valor || null;
+  s.textContent = "Salvo às " + new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+  return true;
+}
+
+function ligarEventos(r){
+  const c = $("c-"+r.id);
+  c.querySelectorAll(".seg button").forEach(b => b.onclick = async () => {
+    const novo = r[b.dataset.c] === b.dataset.v ? "" : b.dataset.v;
+    if (await salvar(r.id, b.dataset.c, novo)){
+      if (b.dataset.c === "confirmou") desenhar();
+      else c.querySelectorAll(`.seg button[data-c="${b.dataset.c}"]`).forEach(x => x.classList.toggle("on", x.dataset.v === novo));
+    }
+  });
+  c.querySelectorAll(".free [data-c]").forEach(el => el.onchange = async () => {
+    await salvar(r.id, el.dataset.c, el.value.trim());
+    if (el.dataset.c === "acompanhante") desenhar();
+  });
+}
+
+/* ---------- exportar CSV ---------- */
+$("exportar").onclick = () => {
+  const cols = ["criado_em","triagem","nome","whatsapp","empresa","negocio","equipe","faturamento","lucro","desafio","mentoria","ja_fez","agenda","ligou","decisao","confirmou","acompanhante","obs","origem"];
+  const linhas = [cols.join(";")].concat(dados.map(r => cols.map(k => '"' + String(r[k] ?? "").replace(/"/g,'""') + '"').join(";")));
+  const blob = new Blob(["﻿" + linhas.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mesa-potencia-respostas.csv"; a.click();
+};
+
+iniciar();
+</script>
+</body>
+</html>
