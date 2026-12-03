@@ -220,6 +220,12 @@ h1.ph{font-size:clamp(30px,6vw,44px);margin:18px 0 6px}
 .free input,.free textarea{padding:10px 12px;font-size:14px}
 .free textarea{min-height:44px}
 .saved{font-size:12px;color:var(--dim);margin-top:6px;min-height:16px}
+.acomp{background:#140d07;border:1px solid var(--copper-lo);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px}
+.acomp span{display:block;color:var(--copper);font-size:11.5px;letter-spacing:.04em;margin-bottom:3px}
+.acomp a{color:var(--copper-hi);margin-left:6px}
+.acomp em{display:block;font-style:normal;color:var(--soft);font-size:12.5px;margin-top:4px}
+.acomp.no{background:transparent;border-color:var(--line);color:var(--soft)}
+.acomp.no span{color:var(--dim)}
 .empty{color:var(--soft);text-align:center;padding:50px 0;border:1px dashed var(--line);border-radius:14px}
 </style>
 </head>
@@ -331,7 +337,7 @@ async function carregar(){
 function desenhar(){
   const n = t => dados.filter(r => tipo(r.triagem) === t).length;
   const conf = dados.filter(r => r.confirmou === "Sim");
-  const cad = conf.reduce((s,r) => s + 1 + (r.acompanhante ? 1 : 0), 0);
+  const cad = conf.reduce((s,r) => s + 1 + ((r.acompanhante || r.acomp_nome) ? 1 : 0), 0);
   const ligados = dados.filter(r => r.ligou).length;
   $("kpis").innerHTML = `
     <div class="kpi"><b>${dados.length}</b><span>respostas</span></div>
@@ -386,6 +392,7 @@ function card(r){
       <div><span>Respondeu em</span><b>${quando}</b></div>
       <div><span>Origem</span><b>${esc(r.origem||"—")}</b></div>
     </div>
+    ${r.leva_acomp==="Sim" ? `<div class="acomp"><span>QUER LEVAR · ${esc(r.acomp_relacao)}</span><b>${esc(r.acomp_nome)}</b> <a href="${wa(r.acomp_whatsapp)}" target="_blank" rel="noopener">${fmt(r.acomp_whatsapp)}</a>${r.acomp_relacao==="Cônjuge, não é sócio(a)"?'<em>Não é sócio(a): confirmar se participa da decisão de compra.</em>':''}</div>` : `<div class="acomp no"><span>ACOMPANHANTE</span>Vai sozinho(a)</div>`}
     <p class="why">${esc(motivo(r))}</p>
     <p class="dor"><span>MAIOR DESAFIO, NAS PALAVRAS DELE(A)</span>“${esc(r.desafio)}”</p>
     <div class="acts">
@@ -394,7 +401,7 @@ function card(r){
       ${seg(r,"confirmou",["Sim","Aguardando","Não"])}
     </div>
     <div class="free">
-      <input type="text" data-id="${r.id}" data-c="acompanhante" placeholder="Acompanhante (sócio ou cônjuge): nome completo" value="${esc(r.acompanhante)}">
+      <input type="text" data-id="${r.id}" data-c="acompanhante" placeholder="Acompanhante confirmado na ligação (se mudou)" value="${esc(r.acompanhante)}">
       <textarea data-id="${r.id}" data-c="obs" placeholder="Observações da ligação (lucro real, quem decide, objeções...)">${esc(r.obs)}</textarea>
     </div>
     <div class="saved" id="s-${r.id}"></div>
@@ -427,7 +434,7 @@ function ligarEventos(r){
 
 /* ---------- exportar CSV ---------- */
 $("exportar").onclick = () => {
-  const cols = ["criado_em","triagem","nome","whatsapp","empresa","negocio","equipe","faturamento","lucro","desafio","mentoria","ja_fez","agenda","ligou","decisao","confirmou","acompanhante","obs","origem"];
+  const cols = ["criado_em","triagem","nome","whatsapp","empresa","negocio","equipe","faturamento","lucro","desafio","mentoria","ja_fez","agenda","leva_acomp","acomp_nome","acomp_whatsapp","acomp_relacao","ligou","decisao","confirmou","acompanhante","obs","origem"];
   const linhas = [cols.join(";")].concat(dados.map(r => cols.map(k => '"' + String(r[k] ?? "").replace(/"/g,'""') + '"').join(";")));
   const blob = new Blob(["﻿" + linhas.join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mesa-potencia-respostas.csv"; a.click();
